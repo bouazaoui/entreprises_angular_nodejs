@@ -1,0 +1,107 @@
+<div class="container">
+    <header class="header">
+        <h1>Explorateur d'Entreprises</h1>
+        <p>Uploadez un fichier CSV au format Sirene pour visualiser les entreprises.</p>
+    </header>
+
+    <div class="actions">
+        <label class="file-upload">
+            <input type="file" (change)="onFileSelected($event)" accept=".csv" />
+            <span>📁 Choisir un fichier CSV</span>
+        </label>
+
+        <span class="company-count" *ngIf="companies.length > 0">
+            {{ companies.length }} entreprise{{ companies.length > 1 ? 's' : '' }} chargée{{ companies.length > 1 ? 's'
+            : '' }}
+        </span>
+    </div>
+
+    <div *ngIf="isLoading" class="loading">
+        <div class="spinner"></div>
+        <p>Traitement du fichier en cours...</p>
+    </div>
+
+    <div *ngIf="errorMessage" class="error-message">
+        <p>{{ errorMessage }}</p>
+    </div>
+
+    <div class="content" *ngIf="!isLoading && companies.length > 0">
+        <!-- List + Details View -->
+        <div class="list-container">
+            <div class="company-list">
+                <div class="list-header">
+                    <h3>Liste des entreprises</h3>
+                </div>
+
+                <!-- Virtual Scroll Viewport -->
+                <cdk-virtual-scroll-viewport itemSize="85" class="virtual-scroll-container">
+                    <div class="company-card" *cdkVirtualFor="let company of companies" (click)="selectCompany(company)"
+                        [class.selected]="selectedCompany === company">
+                        <div class="card-header">
+                            <h3>{{ company.denomination }}</h3>
+                            <span class="badge">{{ company.postalCode }}</span>
+                            <span class="map-icon" *ngIf="company.latitude" title="Localisation disponible">📍</span>
+                        </div>
+                        <p class="address">{{ company.city }}</p>
+                        <div class="card-footer">
+                            <span class="siret">SIRET: {{ company.siret }}</span>
+                        </div>
+                    </div>
+                </cdk-virtual-scroll-viewport>
+            </div>
+
+            <!-- Details Panel -->
+            <div class="details-panel" *ngIf="selectedCompany">
+                <div class="details-header">
+                    <h2>{{ selectedCompany.denomination }}</h2>
+                    <button class="close-btn" (click)="selectedCompany = null">✕</button>
+                </div>
+
+                <div class="detail-group">
+                    <label>📍 Adresse</label>
+                    <p class="detail-value">{{ selectedCompany.address }}</p>
+                    <p class="detail-value">{{ selectedCompany.postalCode }} {{ selectedCompany.city }}</p>
+                </div>
+
+                <div class="detail-group">
+                    <label>🏢 Identifiants</label>
+                    <p class="detail-value"><strong>SIREN:</strong> {{ selectedCompany.siren }}</p>
+                    <p class="detail-value"><strong>SIRET:</strong> {{ selectedCompany.siret }}</p>
+                </div>
+
+                <div class="detail-group" *ngIf="selectedCompany.latitude">
+                    <label>🌍 Carte</label>
+                    <div class="map-container" style="height: 300px; width: 100%; margin-top: 10px;">
+                        <app-company-map [companies]="[selectedCompany]"></app-company-map>
+                    </div>
+                </div>
+
+                <div class="detail-group" *ngIf="selectedCompany.latitude">
+                    <label>🌍 Coordonnées GPS</label>
+                    <p class="detail-value">Latitude: {{ selectedCompany.latitude }}</p>
+                    <p class="detail-value">Longitude: {{ selectedCompany.longitude }}</p>
+                </div>
+
+                <div class="raw-data">
+                    <details>
+                        <summary>🔍 Données complètes</summary>
+                        <pre>{{ selectedCompany.fullData | json }}</pre>
+                    </details>
+                </div>
+            </div>
+
+            <!-- Empty Details Panel -->
+            <div class="details-placeholder" *ngIf="!selectedCompany">
+                <div class="placeholder-content">
+                    <p>👈 Sélectionnez une entreprise dans la liste pour voir ses détails</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="empty-state" *ngIf="!isLoading && !errorMessage && companies.length === 0">
+        <div class="empty-icon">📂</div>
+        <p>Aucune entreprise chargée.</p>
+        <p class="empty-subtitle">Uploadez un fichier CSV pour commencer.</p>
+    </div>
+</div>
